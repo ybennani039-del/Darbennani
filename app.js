@@ -203,6 +203,8 @@ function drawTable() {
   </defs>${body}`;
   const th = S.theme ? find(THEMES,S.theme).name + " · " : "";
   $("#tableCaption").textContent = `${th}Nappe ${L.label.toLowerCase()}, vaisselle ${P.label.toLowerCase()}, ${find(OPTIONS.center,S.center).label.toLowerCase()}`;
+  window.__dbTable = {table:S.table, linen:L, plate:P, center:S.center, chair:C};
+  document.dispatchEvent(new CustomEvent("db:table", {detail: window.__dbTable}));
 }
 
 /* ---------------- MENU CARD ---------------- */

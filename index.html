@@ -189,7 +189,10 @@
         </div>
         <div class="preview-stage">
           <div class="view view--table" data-view-pane="table">
-            <svg id="tableSvg" viewBox="0 0 600 600" role="img" aria-label="Aperçu de la mise en place"></svg>
+            <div class="table3d" id="table3d">
+              <svg id="tableSvg" viewBox="0 0 600 600" role="img" aria-label="Aperçu de la mise en place"></svg>
+              <span class="table3d__hint" aria-hidden="true">Faites glisser pour tourner · pincez pour zoomer</span>
+            </div>
             <p class="view__caption" id="tableCaption"></p>
           </div>
           <div class="view view--card" data-view-pane="card" hidden>
@@ -261,5 +264,6 @@
 
 <script src="config.js"></script>
 <script src="app.js"></script>
+<script type="module" src="table3d.js"></script>
 </body>
 </html>
