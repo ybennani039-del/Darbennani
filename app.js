@@ -299,6 +299,19 @@ if (CFG.email) links.insertAdjacentHTML("beforeend", `<a class="btn btn--glass" 
 links.insertAdjacentHTML("beforeend", `<a class="btn btn--glass" href="${CFG.instagram}" target="_blank" rel="noopener">Instagram</a>`);
 
 /* ---------------- CHROME ---------------- */
+// mobile: floating "Voir l'aperçu" button opens the preview full screen
+const fab = $(".preview-fab"), preview = $(".studio__preview"), small = matchMedia("(max-width:1020px)");
+let previewSeen = true, atelierOn = false;
+const syncFab = () => { fab.hidden = !small.matches || previewSeen || !atelierOn || preview.classList.contains("is-full"); };
+new IntersectionObserver(([e]) => { previewSeen = e.intersectionRatio > 0.35; syncFab(); }, {threshold:[0, .35, 1]}).observe(preview);
+new IntersectionObserver(([e]) => { atelierOn = e.isIntersecting; syncFab(); }).observe($(".studio"));
+small.addEventListener("change", syncFab);
+const openPreview = () => { preview.classList.add("is-full"); document.body.classList.add("preview-open"); syncFab(); dispatchEvent(new Event("resize")); $(".preview-close").focus(); };
+const closePreview = () => { preview.classList.remove("is-full"); document.body.classList.remove("preview-open"); syncFab(); dispatchEvent(new Event("resize")); fab.focus({preventScroll:true}); };
+fab.addEventListener("click", openPreview);
+$(".preview-close").addEventListener("click", closePreview);
+addEventListener("keydown", e => { if (e.key === "Escape" && preview.classList.contains("is-full")) closePreview(); });
+
 // on mobile/tablet, hide the floating nav while the atelier is on screen so the sticky preview stays visible
 new IntersectionObserver(([e]) => document.body.classList.toggle("in-atelier", e.isIntersecting), {rootMargin:"-80px 0px -40% 0px"}).observe($(".studio"));
 
