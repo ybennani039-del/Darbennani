@@ -13,7 +13,6 @@
 [hidden]{display:none!important}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 body{font-family:var(--sans);color:var(--ink);background:var(--ivory);line-height:1.65;font-size:16px;overflow-x:clip}
-body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:100;background:var(--grain);opacity:.06;mix-blend-mode:multiply}
 img,svg{display:block;max-width:100%}
 a{color:inherit}
 h1,h2,h3{font-family:var(--serif);font-weight:500;line-height:1.02;letter-spacing:-.015em}
@@ -66,7 +65,7 @@ h3{font-size:1.55rem}
 .mobile-nav a{color:var(--blush);text-decoration:none;font:1.7rem var(--serif);padding:10px 14px}
 
 .hero{position:relative;min-height:100svh;display:flex;align-items:flex-end;color:#fff;background:var(--wine-3);overflow:hidden;padding:140px 0 clamp(48px,8vw,96px)}
-.hero__img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%;transform:scale(1.08);animation:heroZoom 2.4s var(--ease) forwards}
+.hero__img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%}
 @keyframes heroZoom{to{transform:scale(1)}}
 .hero__shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(34,7,13,.55) 0%,rgba(34,7,13,.15) 35%,rgba(34,7,13,.75) 70%,rgba(34,7,13,.96) 100%)}
 .hero__inner{position:relative;z-index:2}
@@ -173,7 +172,6 @@ input:focus,textarea:focus{outline:none;border-color:var(--mauve);box-shadow:0 0
 .form-error{color:#b42318;font-size:.85rem;margin-top:12px}
 
 .studio__preview{position:sticky;top:92px;background:radial-gradient(circle at 50% 35%,#5a1e2b,var(--wine-3) 75%);border-radius:28px;padding:18px;color:#fff;overflow:hidden}
-.studio__preview::before{content:"";position:absolute;inset:0;background:var(--grain);opacity:.12;pointer-events:none}
 .preview-tabs{position:relative;display:flex;gap:4px;background:rgba(255,255,255,.08);padding:4px;border-radius:999px;width:max-content;margin:0 auto 14px;border:1px solid rgba(255,255,255,.1)}
 .preview-tabs button{min-height:38px;padding:0 18px;border-radius:999px;border:0;background:none;color:#f1dada;font:500 .72rem var(--sans);letter-spacing:.12em;text-transform:uppercase;cursor:pointer}
 .preview-tabs button[aria-selected="true"]{background:var(--blush);color:var(--wine-3)}
@@ -200,7 +198,7 @@ input:focus,textarea:focus{outline:none;border-color:var(--mauve);box-shadow:0 0
 .menu-card p small{display:block;font-size:.74rem;font-style:italic;font-weight:400;opacity:.75;margin:2px 0 4px;line-height:1.3}
 .menu-card .is-example{opacity:.45;font-style:italic}
 .mc-foot{font-family:var(--display);font-size:.66rem;letter-spacing:.34em;opacity:.85}
-.mc-cygnes{--c-ink:#fbe7e2;--c-acc:#ffd3cc;background:#2a0a10 url(assets/menu-cygnes.jpg) center/cover;padding-top:38px}
+.mc-cygnes{--c-ink:#fbe7e2;--c-acc:#ffd3cc;background:#2a0a10 url(assets/menu-cygnes.webp) center/cover;padding-top:38px}
 .mc-cygnes::before{content:"";position:absolute;inset:0;z-index:0;background:linear-gradient(180deg,rgba(30,6,12,.55) 0%,rgba(30,6,12,.15) 22%,rgba(30,6,12,.5) 40%,rgba(30,6,12,.6) 72%,rgba(30,6,12,.45) 88%,rgba(30,6,12,.7))}
 .mc-cygnes .mc-names{font-size:3.2rem;text-shadow:0 2px 14px rgba(0,0,0,.45)}
 .mc-cygnes h4{font-family:var(--serif);font-size:1.75rem;letter-spacing:.02em;color:#ffe1db}
@@ -251,7 +249,7 @@ input:focus,textarea:focus{outline:none;border-color:var(--mauve);box-shadow:0 0
 .masonry figure{break-inside:avoid;margin:0 0 14px;border-radius:18px;overflow:hidden;position:relative;background:var(--wine)}
 .masonry img{width:100%;height:auto;transition:transform 1s var(--ease)}
 .masonry figure:hover img{transform:scale(1.04)}
-.masonry figcaption{position:absolute;left:12px;bottom:12px;padding:6px 12px;border-radius:999px;background:rgba(34,7,13,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-size:.66rem;letter-spacing:.14em;text-transform:uppercase;color:var(--blush-2)}
+.masonry figcaption{position:absolute;left:12px;bottom:12px;padding:6px 12px;border-radius:999px;background:rgba(34,7,13,.72);font-size:.66rem;letter-spacing:.14em;text-transform:uppercase;color:var(--blush-2)}
 
 .process{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
 .process div{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:28px 24px 32px;transition:transform .4s var(--ease),box-shadow .4s}
@@ -364,4 +362,12 @@ flex-direction:column;align-items:stretch;gap:14px}
 @media print{
   body *{visibility:hidden!important}
   body::before{content:"Aperçu non imprimable — contactez Dar Bennani pour votre carte.";visibility:visible;position:fixed;inset:0;display:grid;place-items:center;font:20px Georgia,serif;color:#441620}
+}
+
+/* perf: skip rendering of off-screen sections */
+.section,.manifesto,.cta{content-visibility:auto;contain-intrinsic-size:auto 900px}
+.atelier{content-visibility:visible}
+@media (max-width:760px){
+  .nav,.mobile-nav,.btn--glass,.table3d__hint,.preview-fab{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+  .nav{background:rgba(34,7,13,.9)}
 }

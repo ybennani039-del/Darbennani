@@ -123,7 +123,7 @@ function buildCardStyles() {
   box.addEventListener("click", e => { const b = e.target.closest(".cs"); if (!b) return; S.card = b.dataset.c; syncPressed(); update(); setView("card"); });
   $(".cs-filter").addEventListener("click", e => { const b = e.target.closest("[data-g]"); if (!b) return; cardGroup = b.dataset.g;
     $$(".cs-filter .chip").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
-    $$(".cs", box).forEach(c => c.hidden = cardGroup !== "Tous" && c.dataset.g !== cardGroup); drawCard(); });
+    $$(".cs", box).forEach(c => c.hidden = cardGroup !== "Tous" && c.dataset.g !== cardGroup); markThumbs(); drawCard(); });
 }
 
 /* ---------------- TABLE SVG ---------------- */
@@ -212,13 +212,17 @@ function cardHTML(tpl) {
   const body = EXAMPLE_MENU.map(([t,items]) => `<section><h4>${t}</h4>${items.map(([n,d]) => `<p>${esc(n)}${d ? `<small>${esc(d)}</small>` : ""}</p>`).join("")}</section>`).join("");
   const st = find(CARD_STYLES, tpl);
   const cls = st.img ? `menu-card mc-tab mc-tab--${st.mode}` : `menu-card mc-${tpl}`;
-  return {cls, style: st.img ? `--img:url(assets/tableaux/${st.img}.jpg)` : "", html:`<div class="mc-names">${esc(S.names || "Vos prénoms")}</div>
+  return {cls, style: st.img ? `--img:url(assets/tableaux/${st.img}.webp)` : "", html:`<div class="mc-names">${esc(S.names || "Vos prénoms")}</div>
     ${S.sub ? `<div class="mc-sub">${esc(S.sub)}</div>` : ""}
     <div class="mc-body">${body}</div><div class="mc-foot">DAR BENNANI</div><div class="mc-wm" aria-hidden="true">${("<span>" + "APERÇU · DAR BENNANI      ".repeat(4) + "</span>").repeat(12)}</div>`};
 }
+let thumbsDirty = true;
+const markThumbs = () => { thumbsDirty = true; };
 function drawCard() {
   const main = cardHTML(S.card), el = $("#menuCard"); el.className = main.cls; el.setAttribute("style", main.style); el.innerHTML = main.html;
-  $$(".cs").forEach(b => { const box = $(".cs__mini", b), r = cardHTML(b.dataset.c);
+  if (!thumbsDirty || S.step !== 2) return;
+  thumbsDirty = false;
+  $$(".cs").forEach(b => { if (b.hidden) return; const box = $(".cs__mini", b), r = cardHTML(b.dataset.c);
     box.innerHTML = `<div class="${r.cls}" style="${r.style}">${r.html}</div>`; const w = box.clientWidth || 80; box.firstChild.style.transform = `scale(${w/360})`; });
 }
 
@@ -259,6 +263,7 @@ function setStep(n, scroll) {
   $("#prev").style.visibility = S.step ? "visible" : "hidden";
   $("#next").hidden = S.step === 3;
   if (S.step === 3) drawRecap();
+  if (S.step === 2) markThumbs();
   if (S.step <= 1) setView("table"); else setView("card");
   if (scroll) $(".steps").scrollIntoView({behavior:"smooth",block:"start"});
   save();
@@ -276,6 +281,7 @@ $$(".preview-tabs button").forEach(b => b.addEventListener("click", () => setVie
 const bind = (sel, key, ev="input", fn=v=>v) => { const el=$(sel); if(el.type==="checkbox") el.checked=S[key]; else el.value=S[key]??""; el.addEventListener(ev, () => { S[key] = el.type==="checkbox" ? el.checked : fn(el.value); update(); if(["names","sub"].includes(key)) setView("card"); }); };
 bind("#evDate","date"); bind("#evGuests","guests","input",v=>+v||""); bind("#evCity","city");
 bind("#cardNames","names"); bind("#cardSub","sub");
+["#cardNames","#cardSub"].forEach(s => $(s).addEventListener("input", () => { markThumbs(); clearTimeout(markThumbs.t); markThumbs.t = setTimeout(drawCard, 180); }));
 $("#evDate").min = new Date().toISOString().slice(0,10);
 
 function update(){ drawTable(); drawCard(); if(S.step===3) drawRecap(); save(); }
@@ -285,11 +291,11 @@ chips("center", OPTIONS.center); chips("chair", OPTIONS.chair);
 swatches("linen", OPTIONS.linen); swatches("plate", OPTIONS.plate);
 buildThemes(); buildCardStyles();
 update(); setStep(S.step || 0);
-addEventListener("resize", () => drawCard());
+addEventListener("resize", () => { markThumbs(); drawCard(); });
 
 /* ---------------- GALLERY ---------------- */
 const extra = [...Array(CFG.galleryCount || 0)].map((_,i)=>[`../instagram/${String(i+1).padStart(2,"0")}`,(CFG.galleryLabels||[])[i]||"Réalisation"]);
-$("#gallery").innerHTML = [...PHOTOS, ...extra].map(([f,l]) => `<figure class="reveal"><img src="assets/photos/${f}.jpg" alt="${esc(l)}" loading="lazy" onerror="this.parentNode.remove()"><figcaption>${esc(l)}</figcaption></figure>`).join("");
+$("#gallery").innerHTML = [...PHOTOS, ...extra].map(([f,l]) => `<figure class="reveal"><img src="assets/photos/${f}.webp" alt="${esc(l)}" loading="lazy" onerror="this.parentNode.remove()"><figcaption>${esc(l)}</figcaption></figure>`).join("");
 if (CFG.instagram) $$('a[href*="instagram.com"]').forEach(a => a.href = CFG.instagram);
 
 /* ---------------- CONTACT ---------------- */
@@ -297,6 +303,15 @@ const links = $("#contactLinks");
 if (CFG.phone) links.insertAdjacentHTML("beforeend", `<a class="btn btn--glass" href="tel:${CFG.phone.replace(/\s/g,"")}">${esc(CFG.phone)}</a>`);
 if (CFG.email) links.insertAdjacentHTML("beforeend", `<a class="btn btn--glass" href="mailto:${esc(CFG.email)}">${esc(CFG.email)}</a>`);
 links.insertAdjacentHTML("beforeend", `<a class="btn btn--glass" href="${CFG.instagram}" target="_blank" rel="noopener">Instagram</a>`);
+
+/* ---------------- 3D (chargée à la demande) ---------------- */
+const load3d = new IntersectionObserver(([e]) => {
+  if (!e.isIntersecting) return;
+  load3d.disconnect();
+  const v = (document.querySelector('script[src^="app.js"]')?.src.split("?v=")[1]) || "";
+  import("./table3d.js" + (v ? "?v=" + v : "")).catch(() => {});
+}, {rootMargin: "600px 0px"});
+load3d.observe($(".studio"));
 
 /* ---------------- CHROME ---------------- */
 // mobile: floating "Voir l'aperçu" button opens the preview full screen

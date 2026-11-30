@@ -15,11 +15,13 @@ function init() {
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let lite = /[?&]lite\b/.test(location.search) || (navigator.hardwareConcurrency || 8) <= 2;
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "high-performance", preserveDrawingBuffer: false });
-  renderer.setPixelRatio(lite ? 1 : Math.min(devicePixelRatio, 2));
+  const mobile = matchMedia("(max-width:1020px)").matches;
+  renderer.setPixelRatio(lite ? 1 : Math.min(devicePixelRatio, mobile ? 1.5 : 1.75));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.82;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.enabled = !lite;
+  renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.domElement.setAttribute("aria-hidden", "true");
   host.appendChild(renderer.domElement);
@@ -45,6 +47,7 @@ function init() {
   controls.autoRotate = !reduce;
   controls.autoRotateSpeed = 0.55;
   controls.addEventListener("start", () => { controls.autoRotate = false; });
+  setTimeout(() => { controls.autoRotate = false; }, 9000);
 
   // ---------- lumière ----------
   scene.add(new THREE.HemisphereLight(0xffe9dc, 0x2a0a10, 0.22));
@@ -52,7 +55,7 @@ function init() {
   key.position.set(1.6, 4.6, 1.2);
   key.target.position.set(0, 0.7, 0);
   key.castShadow = true;
-  key.shadow.mapSize.set(2048, 2048);
+  key.shadow.mapSize.set(mobile ? 1024 : 1536, mobile ? 1024 : 1536);
   key.shadow.bias = -0.0002;
   key.shadow.radius = 6;
   scene.add(key, key.target);
@@ -74,15 +77,15 @@ function init() {
     porcelain: new THREE.MeshPhysicalMaterial({ color: 0xfffaf0, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.08 }),
     rimGold: new THREE.MeshStandardMaterial({ color: 0xd4af6a, metalness: 1, roughness: 0.22 }),
     cutlery: new THREE.MeshStandardMaterial({ color: 0xd8b46c, metalness: 1, roughness: 0.18 }),
-    glass: new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0, roughness: 0.04, transmission: 1, thickness: 0.006, ior: 1.5, transparent: true, opacity: 1, side: THREE.DoubleSide }),
+    glass: new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0, roughness: 0.03, transparent: true, opacity: 0.22, clearcoat: 1, envMapIntensity: 1.6, side: THREE.DoubleSide, depthWrite: false }),
     napkin: new THREE.MeshPhysicalMaterial({ color: 0xf4ece2, roughness: 0.8, sheen: 0.4, envMapIntensity: 0.4 }),
     chairFrame: new THREE.MeshStandardMaterial({ color: 0xc9a36b, metalness: 0.9, roughness: 0.32 }),
-    chairGhost: new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.05, transmission: 1, thickness: 0.02, ior: 1.45, transparent: true }),
+    chairGhost: new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.05, transparent: true, opacity: 0.3, clearcoat: 1, envMapIntensity: 1.4, depthWrite: false }),
     velvet: new THREE.MeshPhysicalMaterial({ color: 0x6b2433, roughness: 0.9, sheen: 0.7, sheenRoughness: 0.35, sheenColor: new THREE.Color(0xc65a6c), envMapIntensity: 0.4 }),
     wood: new THREE.MeshStandardMaterial({ color: 0x7a4a2e, roughness: 0.55 }),
     cushion: new THREE.MeshPhysicalMaterial({ color: 0xf1e2d6, roughness: 0.9, sheen: 0.4, envMapIntensity: 0.4 }),
     gold: new THREE.MeshStandardMaterial({ color: 0xd2ad66, metalness: 1, roughness: 0.25 }),
-    wax: new THREE.MeshPhysicalMaterial({ color: 0xfbf3e4, roughness: 0.55, transmission: 0.25, thickness: 0.03 }),
+    wax: new THREE.MeshStandardMaterial({ color: 0xfbf3e4, roughness: 0.55, emissive: 0x2a1a08 }),
     flame: new THREE.MeshBasicMaterial({ color: 0xffc46b }),
     leaf: new THREE.MeshStandardMaterial({ color: 0x5f7a4f, roughness: 0.7, side: THREE.DoubleSide }),
     leafLight: new THREE.MeshStandardMaterial({ color: 0x8fa77c, roughness: 0.7, side: THREE.DoubleSide }),
@@ -313,6 +316,7 @@ function init() {
       lay.centers.forEach(([x, z]) => buildCenter(st.center, x, z, lay.H, lay.axis === "long"));
       if (st.table === "imperiale") { camera.position.set(3.6, 2.6, 3.4); } else if (last.table === "imperiale") { camera.position.set(2.9, 2.35, 3.3); }
       last.layoutKey = layoutKey; last.table = st.table;
+      renderer.shadowMap.needsUpdate = true;
     }
     setColor(M.cloth, st.linen.c);
     targets.set(M.cloth.sheenColor, new THREE.Color(st.linen.c));
@@ -321,7 +325,8 @@ function init() {
     const metal = ["or", "argent"].includes(p.id);
     M.charger.metalness = metal ? 1 : 0;
     M.charger.roughness = metal ? 0.28 : p.id === "poterie" ? 0.85 : 0.2;
-    M.charger.transmission = p.id === "ambre" && !lite ? 0.9 : 0;
+    M.charger.transmission = 0;
+    M.charger.transparent = p.id === "ambre"; M.charger.opacity = p.id === "ambre" ? 0.75 : 1;
     M.charger.thickness = 0.01;
     M.charger.clearcoat = p.id === "blanc" ? 1 : 0;
     setColor(M.charger, p.id === "blanc" ? "#fbf6ee" : p.c);
@@ -357,8 +362,8 @@ function init() {
     window.__db3dFrames = (window.__db3dFrames || 0) + 1;
     const dt = performance.now() - t0;
     if (!lite && dt > 60 && ++slow > 3) goLite();
-    if (moving || controls.autoRotate || targets.size || flames.length) idleFrames = 0; else idleFrames++;
-    if (idleFrames < 30) raf = requestAnimationFrame(frame);
+    if (moving || controls.autoRotate || targets.size) idleFrames = 0; else idleFrames++;
+    if (idleFrames < 45) raf = requestAnimationFrame(frame);
   }
   function wake() { idleFrames = 0; if (!raf) raf = requestAnimationFrame(frame); }
   controls.addEventListener("change", wake);
