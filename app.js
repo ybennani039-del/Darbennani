@@ -252,6 +252,7 @@ addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && ["p","s"].inc
 /* ---------------- STEPS / VIEWS ---------------- */
 function setStep(n, scroll) {
   S.step = Math.max(0, Math.min(3, n));
+  $(".studio").dataset.step = S.step;
   $$(".pane").forEach(p => p.hidden = +p.dataset.pane !== S.step);
   $$(".steps button").forEach(b => { const i=+b.dataset.step; b.setAttribute("aria-selected", String(i===S.step)); b.classList.toggle("done", i<S.step); });
   $("#progressBar").style.width = `${(S.step+1)*25}%`;
@@ -298,6 +299,9 @@ if (CFG.email) links.insertAdjacentHTML("beforeend", `<a class="btn btn--glass" 
 links.insertAdjacentHTML("beforeend", `<a class="btn btn--glass" href="${CFG.instagram}" target="_blank" rel="noopener">Instagram</a>`);
 
 /* ---------------- CHROME ---------------- */
+// on mobile/tablet, hide the floating nav while the atelier is on screen so the sticky preview stays visible
+new IntersectionObserver(([e]) => document.body.classList.toggle("in-atelier", e.isIntersecting), {rootMargin:"-80px 0px -40% 0px"}).observe($(".studio"));
+
 $("#year").textContent = new Date().getFullYear();
 const nav = $("#nav"), burger = $(".nav__burger"), mnav = $("#mobileNav");
 let lastY = 0;
